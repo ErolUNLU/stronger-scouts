@@ -42,14 +42,13 @@ public class StrongerScouts {
     public static final RegistryObject<SimpleParticleType> SIGNAL_SMOKE = PARTICLES.register("signal_smoke",
             () -> new SimpleParticleType(true));
     static {
-        item("skill_token", 16);
         item("identity_reset_scroll", 1);
-        item("survey_corps_archives", 1);
-        described("garrison_ledger", 1);
-        described("military_police_ledger", 1);
-        described("survey_corps_enlistment", 16);
-        described("garrison_enlistment", 16);
-        described("military_police_enlistment", 16);
+        ledger("survey_corps_archives", Job.Regiment.SCOUT);
+        ledger("garrison_ledger", Job.Regiment.GARRISON);
+        ledger("military_police_ledger", Job.Regiment.MILITARY_POLICE);
+        enlistment("survey_corps_enlistment", Job.SCOUT);
+        enlistment("garrison_enlistment", Job.GARRISON);
+        enlistment("military_police_enlistment", Job.MILITARY_POLICE);
         ITEMS.register("height_measuring_tape",
                 () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
@@ -83,12 +82,11 @@ public class StrongerScouts {
         return ITEMS.register(name, () -> new Item(new Item.Properties().stacksTo(stack)));
     }
 
-    private static void described(String name, int stack) {
-        ITEMS.register(name, () -> new Item(new Item.Properties().stacksTo(stack)) {
-            @Override
-            public void appendHoverText(ItemStack s, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
-                tip.add(Component.translatable("item." + MODID + "." + name + ".desc"));
-            }
-        });
+    private static void ledger(String name, Job.Regiment regiment) {
+        ITEMS.register(name, () -> new LedgerItem(new Item.Properties().stacksTo(1), regiment));
+    }
+
+    private static void enlistment(String name, Job job) {
+        ITEMS.register(name, () -> new EnlistmentItem(new Item.Properties().stacksTo(16), job));
     }
 }
