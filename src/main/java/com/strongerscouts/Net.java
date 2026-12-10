@@ -27,7 +27,32 @@ public class Net {
 
     public record Submit(String first, String surname, int height) {}
 
+    public record OpenSurname() {}
+
+    public record Choose(String surname) {}
+
+    /** -1: çarkı iste, diğerleri: çarktan seçilen emir. */
+    public record Action(int id) {}
+
+    public record Wheel(int mask) {}
+
     public static void register() {
+        CHANNEL.registerMessage(3, OpenSurname.class, (m, buf) -> {}, buf -> new OpenSurname(), (m, ctx) -> {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientIdentity.openSurname()));
+            ctx.get().setPacketHandled(true);
+        });
+        CHANNEL.registerMessage(4, Choose.class, (m, buf) -> buf.writeUtf(m.surname()), buf -> new Choose(buf.readUtf(32)), (m, ctx) -> {
+            ctx.get().enqueueWork(() -> choose(ctx.get().getSender(), m.surname()));
+            ctx.get().setPacketHandled(true);
+        });
+        CHANNEL.registerMessage(5, Action.class, (m, buf) -> buf.writeInt(m.id()), buf -> new Action(buf.readInt()), (m, ctx) -> {
+            ctx.get().enqueueWork(() -> Orders.handle(ctx.get().getSender(), m.id()));
+            ctx.get().setPacketHandled(true);
+        });
+        CHANNEL.registerMessage(6, Wheel.class, (m, buf) -> buf.writeInt(m.mask()), buf -> new Wheel(buf.readInt()), (m, ctx) -> {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientIdentity.openWheel(m.mask())));
+            ctx.get().setPacketHandled(true);
+        });
         CHANNEL.registerMessage(0, Sync.class,
                 (m, buf) -> buf.writeMap(m.map(), (b, id) -> b.writeUUID(id), (b, i) -> {
                     b.writeUtf(i.first());
@@ -98,6 +123,16 @@ public class Net {
         syncAll(player.server);
         player.server.getPlayerList().broadcastSystemMessage(Component.literal(
                 "§2⚔ §e" + name + " " + m.surname() + " §7Paradis kayıtlarına eklendi."), false);
+    }
+
+    private static void choose(ServerPlayer player, String surname) {
+        if (player == null) return;
+        IdentityData data = IdentityData.get(player.server);
+        IdentityData.Identity old = data.of(player.getUUID());
+        if (!old.registered() || !old.surname().isEmpty() || !AoTSurnames.forcedChoices(old.blood()).contains(surname)) return;
+        data.put(player.getUUID(), new IdentityData.Identity(old.first(), surname, old.height(), old.blood()));
+        syncAll(player.server);
+        player.sendSystemMessage(Component.literal("§6✦ §aYeni adın: §e§l" + old.first() + " " + surname));
     }
 
     public static void syncAll(MinecraftServer server) {

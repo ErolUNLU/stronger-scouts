@@ -50,7 +50,7 @@ public class StrongerScouts {
         enlistment("garrison_enlistment", Job.GARRISON);
         enlistment("military_police_enlistment", Job.MILITARY_POLICE);
         ITEMS.register("height_measuring_tape",
-                () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+                () -> new TapeItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
         for (String name : new String[]{"commander.sasageyo", "commander.susume", "commander.erwin_speech",
                 "commander.erwin_speech_ost", "commander.kenny_scream",

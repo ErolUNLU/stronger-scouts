@@ -31,7 +31,7 @@ public class IdentityRegistrationScreen extends Screen {
    }
 
    public IdentityRegistrationScreen(boolean readOnly) {
-      super(Component.literal(readOnly ? "Paradis Citizen Identification Dossier" : "Paradis Citizen Enlistment Registry"));
+      super(Component.literal(readOnly ? "Paradis Vatandaş Kimlik Dosyası" : "Paradis Vatandaş Kayıt Defteri"));
       this.readOnly = readOnly;
    }
 
@@ -39,9 +39,9 @@ public class IdentityRegistrationScreen extends Screen {
       super.init();
       this.left = (this.width - 480) / 2;
       this.top = (this.height - 275) / 2;
-      this.firstNameField = new EditBox(this.font, this.left + 14, this.top + 50, 210, 18, Component.literal("First Name"));
+      this.firstNameField = new EditBox(this.font, this.left + 14, this.top + 50, 210, 18, Component.literal("İsim"));
       this.firstNameField.setMaxLength(16);
-      this.firstNameField.setHint(Component.literal("Enter first name (e.g. Klaus)..."));
+      this.firstNameField.setHint(Component.literal("İsmini yaz (örn. Klaus)..."));
       this.addRenderableWidget(this.firstNameField);
       this.sliderX = this.left + 14;
       this.sliderY = this.top + 186;
@@ -78,39 +78,39 @@ public class IdentityRegistrationScreen extends Screen {
       context.fill(this.left, this.top, this.left + 480, this.top + 275, -183560173);
       context.renderOutline(this.left, this.top, 480, 275, -13710223);
       context.renderOutline(this.left + 1, this.top + 1, 478, 273, -2839539);
-      String title = this.readOnly ? "§2⚔ §6§lPARADIS CITIZEN IDENTIFICATION DOSSIER §r§2⚔" : "§2⚔ §6§lPARADIS CITIZEN ENLISTMENT REGISTRY §r§2⚔";
+      String title = this.readOnly ? "§2⚔ §6§lPARADİS VATANDAŞ KİMLİK DOSYASI §r§2⚔" : "§2⚔ §6§lPARADİS VATANDAŞ KAYIT DEFTERİ §r§2⚔";
       int tw = this.font.width(title);
       context.drawString(this.font, title, this.left + (480 - tw) / 2, this.top + 10, 16777215, true);
       String sub = this.readOnly
-         ? "§7Official registered citizen dossier record - Sealed & Read Only."
-         : "§7Declare your identity, bloodline lineage and stature for the Walls of Paradis.";
+         ? "§7Resmi vatandaş kaydı - Mühürlü, sadece okunur."
+         : "§7Paradis Duvarları için adını, soyunu ve boyunu bildir.";
       int sw = this.font.width(sub);
       context.drawString(this.font, sub, this.left + (480 - sw) / 2, this.top + 22, 12436423, true);
-      context.drawString(this.font, "§61. §fFirst Name:", this.left + 14, this.top + 39, 16777215, true);
+      context.drawString(this.font, "§61. §fİsim:", this.left + 14, this.top + 39, 16777215, true);
       String rawFirst = this.firstNameField.getValue().trim();
       boolean isFirstTaken = !this.readOnly && Net.isTaken(rawFirst, this.minecraft.player.getUUID());
       boolean isValidLen = rawFirst.length() >= 2;
       String nameStatus;
       if (this.readOnly) {
-         nameStatus = "§2✔ Citizen name registered & sealed";
+         nameStatus = "§2✔ İsim kaydedildi ve mühürlendi";
       } else if (rawFirst.isEmpty()) {
-         nameStatus = "§7Suggestions: §eKlaus, Viktor, Lukas";
+         nameStatus = "§7Öneriler: §eKlaus, Viktor, Lukas";
       } else if (!isValidLen) {
-         nameStatus = "§7[Must be at least 2 letters]";
+         nameStatus = "§7[En az 2 harf olmalı]";
       } else if (isFirstTaken) {
-         nameStatus = "§c✖ First name is already taken!";
+         nameStatus = "§c✖ Bu isim alınmış!";
       } else {
-         nameStatus = "§a✔ First name is available";
+         nameStatus = "§a✔ Bu isim kullanılabilir";
       }
 
       context.drawString(this.font, nameStatus, this.left + 14, this.top + 71, 16777215, false);
-      String clanHeader = "§62. §fBloodline Clan: §e" + this.selectedSurname;
+      String clanHeader = "§62. §fSoyadı: §e" + this.selectedSurname;
       if (this.readOnly) {
-         clanHeader = clanHeader + " §7(§2● Sealed Lineage§7)";
+         clanHeader = clanHeader + " §7(§2● Mühürlü Soy§7)";
       } else if (bloodline == Bloodline.ACKERMAN) {
-         clanHeader = clanHeader + " §7(§c⚡ Bound to Ackerman§7)";
+         clanHeader = clanHeader + " §7(§c⚡ Ackerman Kanı§7)";
       } else if (bloodline == Bloodline.ROYAL) {
-         clanHeader = clanHeader + " §7(§6\ud83d\udc51 Royal Bloodline§7)";
+         clanHeader = clanHeader + " §7(§6\ud83d\udc51 Kraliyet Kanı§7)";
       }
 
       context.drawString(this.font, clanHeader, this.left + 14, this.top + 86, 16777215, true);
@@ -132,7 +132,7 @@ public class IdentityRegistrationScreen extends Screen {
          boolean isSelected = sName.equalsIgnoreCase(this.selectedSurname);
          boolean isAllowed = !this.readOnly && AoTSurnames.canSelect(sName, accountName, bloodline);
          String lockReason = this.readOnly
-            ? (isSelected ? null : "§7\ud83d\udd12 Dossier is sealed (Read-Only)")
+            ? (isSelected ? null : "§7\ud83d\udd12 Dosya mühürlü (sadece okunur)")
             : (isAllowed ? null : AoTSurnames.lockReason(sName, bloodline));
          this.renderClanButton(context, bx, by, btnW, btnH, sName, isSelected, isAllowed || isSelected, lockReason, mouseX, mouseY);
       }
@@ -140,14 +140,14 @@ public class IdentityRegistrationScreen extends Screen {
       int columnCenterX = this.left + 14 + 105;
       boolean prevHover = mouseX >= this.left + 18 && mouseX <= this.left + 64 && mouseY >= this.top + 146 && mouseY <= this.top + 160;
       boolean nextHover = mouseX >= this.left + 174 && mouseX <= this.left + 220 && mouseY >= this.top + 146 && mouseY <= this.top + 160;
-      context.drawString(this.font, prevHover ? "§e[< Prev]" : "§7[< Prev]", this.left + 20, this.top + 150, 16777215, false);
-      String pageInfo = "§8Page " + (this.surnamePage + 1) + "/" + maxPages;
+      context.drawString(this.font, prevHover ? "§e[< Geri]" : "§7[< Geri]", this.left + 20, this.top + 150, 16777215, false);
+      String pageInfo = "§8Sayfa " + (this.surnamePage + 1) + "/" + maxPages;
       int piWidth = this.font.width(pageInfo);
       context.drawString(this.font, pageInfo, columnCenterX - piWidth / 2, this.top + 150, 8947848, false);
-      context.drawString(this.font, nextHover ? "§e[Next >]" : "§7[Next >]", this.left + 176, this.top + 150, 16777215, false);
+      context.drawString(this.font, nextHover ? "§e[İleri >]" : "§7[İleri >]", this.left + 176, this.top + 150, 16777215, false);
       String imperial = AoTSurnames.imperial(this.heightCm);
       context.drawString(
-         this.font, "§63. §fBody Height: §a" + this.heightCm + " cm §7(" + imperial + ")", this.left + 14, this.top + 170, 16777215, true
+         this.font, "§63. §fBoy: §a" + this.heightCm + " cm §7(" + imperial + ")", this.left + 14, this.top + 170, 16777215, true
       );
       context.fill(this.sliderX, this.sliderY, this.sliderX + 210, this.sliderY + 12, -16247794);
       context.renderOutline(this.sliderX, this.sliderY, 210, 12, -13710223);
@@ -170,7 +170,7 @@ public class IdentityRegistrationScreen extends Screen {
          int btnBorder = isHoverSubmit ? -932849 : -13710223;
          context.fill(this.left + 14, submitY, this.left + 14 + submitW, submitY + submitH, btnBg);
          context.renderOutline(this.left + 14, submitY, submitW, submitH, btnBorder);
-         String submitLabel = "§2✔ OFFICIAL CITIZEN DOSSIER RECORD §7[Click to Close Archive]";
+         String submitLabel = "§2✔ RESMİ VATANDAŞ KAYDI §7[Kapatmak için tıkla]";
          int subW = this.font.width(submitLabel);
          context.drawString(this.font, submitLabel, this.left + 14 + (submitW - subW) / 2, submitY + 7, 16777215, true);
       } else {
@@ -181,13 +181,13 @@ public class IdentityRegistrationScreen extends Screen {
          context.renderOutline(this.left + 14, submitY, submitW, submitH, btnBorder);
          String submitLabel;
          if (isFirstTaken) {
-            submitLabel = "§c✖ FIRST NAME IS ALREADY TAKEN BY ANOTHER CITIZEN";
+            submitLabel = "§c✖ BU İSİM BAŞKA BİR VATANDAŞTA";
          } else if (!isValidLen) {
-            submitLabel = "§7[Enter at least 2 characters for First Name]";
+            submitLabel = "§7[İsim için en az 2 harf yaz]";
          } else if (!AoTSurnames.canSelect(this.selectedSurname, accountName, bloodline)) {
-            submitLabel = "§c✖ SELECTED SURNAME IS NOT PERMITTED FOR YOUR BLOODLINE";
+            submitLabel = "§c✖ BU SOYADI KANINA UYGUN DEĞİL";
          } else {
-            submitLabel = "§a§l✔ CONFIRM IDENTITY & ENLIST INTO PARADIS";
+            submitLabel = "§a§l✔ KİMLİĞİ ONAYLA VE PARADİS'E KATIL";
          }
 
          int subW = this.font.width(submitLabel);
@@ -243,10 +243,10 @@ public class IdentityRegistrationScreen extends Screen {
       context.fill(cardX, cardY, cardX + cardW, cardY + cardH, -670559731);
       context.renderOutline(cardX, cardY, cardW, cardH, -2839539);
       context.renderOutline(cardX + 1, cardY + 1, cardW - 2, cardH - 2, -15443406);
-      String cardTitle = "§6§lMILITARY IDENTIFICATION";
+      String cardTitle = "§6§lASKERİ KİMLİK";
       int ctw = this.font.width(cardTitle);
       context.drawString(this.font, cardTitle, cardX + (cardW - ctw) / 2, cardY + 7, 16777215, true);
-      String cardSub = "§8Wall Rose Civil Registry §7- §2● Valid";
+      String cardSub = "§8Rose Duvarı Nüfus Kaydı §7- §2● Geçerli";
       int csw = this.font.width(cardSub);
       context.drawString(this.font, cardSub, cardX + (cardW - csw) / 2, cardY + 18, 12436423, true);
       context.fill(cardX + 8, cardY + 29, cardX + cardW - 8, cardY + 30, -14003651);
@@ -262,18 +262,18 @@ public class IdentityRegistrationScreen extends Screen {
       String rawFirst = this.firstNameField.getValue().trim();
       String displayFirst = rawFirst.isEmpty() ? "???" : rawFirst.substring(0, 1).toUpperCase() + (rawFirst.length() > 1 ? rawFirst.substring(1) : "");
       String fullName = displayFirst + " " + this.selectedSurname;
-      context.drawString(this.font, "§7Name: §e§l" + fullName, cardX + 50, cardY + 37, 16777215, true);
-      context.drawString(this.font, "§7Origin: §fParadis Island", cardX + 50, cardY + 49, 11184810, false);
-      context.drawString(this.font, "§7Year: §8845 Registry", cardX + 50, cardY + 60, 8947848, false);
+      context.drawString(this.font, "§7Ad: §e§l" + fullName, cardX + 50, cardY + 37, 16777215, true);
+      context.drawString(this.font, "§7Köken: §fParadis Adası", cardX + 50, cardY + 49, 11184810, false);
+      context.drawString(this.font, "§7Yıl: §8845 Kaydı", cardX + 50, cardY + 60, 8947848, false);
       int detailY = cardY + 76;
-      context.drawString(this.font, "§7▸ Bloodline Clan:", cardX + 10, detailY, 11184810, false);
+      context.drawString(this.font, "§7▸ Soyadı:", cardX + 10, detailY, 11184810, false);
       context.drawString(this.font, "  §a§l" + this.selectedSurname, cardX + 10, detailY + 11, 16777215, true);
       String clanDesc = AoTSurnames.getClanDescription(this.selectedSurname);
       context.drawString(this.font, "  §8" + clanDesc, cardX + 10, detailY + 22, 8947848, false);
       detailY += 36;
       String imperial = AoTSurnames.imperial(this.heightCm);
       float scaleVal = AoTSurnames.cmToScale(this.heightCm);
-      context.drawString(this.font, "§7▸ Stature & Stance:", cardX + 10, detailY, 11184810, false);
+      context.drawString(this.font, "§7▸ Boy:", cardX + 10, detailY, 11184810, false);
       context.drawString(
          this.font,
          "  §f§l" + this.heightCm + " cm §7(" + imperial + ") §8- §e" + String.format("%.3fx", scaleVal),
@@ -283,8 +283,8 @@ public class IdentityRegistrationScreen extends Screen {
          true
       );
       detailY += 26;
-      context.drawString(this.font, "§7▸ Status: §2§lCitizen of Paradis", cardX + 10, detailY, 16777215, true);
-      context.drawString(this.font, "§8[Official Armed Forces Seal]", cardX + 10, detailY + 12, 6710886, false);
+      context.drawString(this.font, "§7▸ Durum: §2§lParadis Vatandaşı", cardX + 10, detailY, 16777215, true);
+      context.drawString(this.font, "§8[Resmi Ordu Mührü]", cardX + 10, detailY + 12, 6710886, false);
    }
 
    private void updateSliderFromMouse(double mouseX) {

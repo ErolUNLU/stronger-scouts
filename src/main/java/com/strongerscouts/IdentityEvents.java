@@ -31,7 +31,7 @@ public class IdentityEvents {
     public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) {
             Net.syncAll(p.server);
-            if (!IdentityData.get(p.server).of(p.getUUID()).registered()) open(p, false);
+            prompt(p);
         }
     }
 
@@ -44,7 +44,11 @@ public class IdentityEvents {
     public static void size(EntityEvent.Size event) {
         if (event.getEntity() instanceof Player p) {
             float s = AoTSurnames.cmToScale(of(p).height());
-            event.setNewSize(event.getNewSize().scale(s));
+            var size = event.getNewSize().scale(s);
+            if (of(p).height() > TallPlayers.LIMIT_CM && event.getPose() == net.minecraft.world.entity.Pose.STANDING) {
+                size = net.minecraft.world.entity.EntityDimensions.scalable(size.width, 2.05F);
+            }
+            event.setNewSize(size);
             event.setNewEyeHeight(event.getNewEyeHeight() * s);
         }
     }
@@ -52,13 +56,13 @@ public class IdentityEvents {
     @SubscribeEvent
     public static void name(PlayerEvent.NameFormat event) {
         IdentityData.Identity i = of(event.getEntity());
-        if (i.registered()) event.setDisplayname(Component.literal(i.first() + " " + i.surname()));
+        if (i.registered()) event.setDisplayname(Component.literal((i.first() + " " + i.surname()).trim()));
     }
 
     @SubscribeEvent
     public static void tabName(PlayerEvent.TabListNameFormat event) {
         IdentityData.Identity i = of(event.getEntity());
-        if (i.registered()) event.setDisplayName(Component.literal(i.first() + " " + i.surname()));
+        if (i.registered()) event.setDisplayName(Component.literal((i.first() + " " + i.surname()).trim()));
     }
 
     @SubscribeEvent
@@ -71,7 +75,9 @@ public class IdentityEvents {
         event.getDispatcher().register(Commands.literal("kan").requires(s -> s.hasPermission(2)).then(target));
         event.getDispatcher().register(Commands.literal("kimlik").executes(ctx -> {
             ServerPlayer p = ctx.getSource().getPlayerOrException();
-            open(p, IdentityData.get(p.server).of(p.getUUID()).registered());
+            IdentityData.Identity i = IdentityData.get(p.server).of(p.getUUID());
+            if (i.registered() && !i.surname().isEmpty()) open(p, true);
+            else prompt(p);
             return 1;
         }));
     }
@@ -80,18 +86,27 @@ public class IdentityEvents {
         ServerPlayer p = EntityArgument.getPlayer(ctx, "oyuncu");
         IdentityData data = IdentityData.get(p.server);
         IdentityData.Identity old = data.of(p.getUUID());
-        boolean keep = old.registered()
+        // Kraliyet/Ackerman olan kayıtlı oyuncu ismini korur, soyadını zorunlu seçer
+        boolean forced = old.registered() && blood != Bloodline.ELDIAN;
+        boolean keep = forced || old.registered()
                 && AoTSurnames.canSelect(old.surname(), p.getGameProfile().getName(), blood);
-        data.put(p.getUUID(), new IdentityData.Identity(keep ? old.first() : "", old.surname(), old.height(), blood));
+        data.put(p.getUUID(), new IdentityData.Identity(keep ? old.first() : "", forced ? "" : old.surname(), old.height(), blood));
         Net.syncAll(p.server);
         p.sendSystemMessage(Component.literal("§6✦ §l§aKanın başarıyla değişti!§r §7Yeni soyun: §l" + blood.label + " §6✦"));
         p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, 1.0F);
         ctx.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " -> " + blood.label), true);
-        if (!keep) {
+        if (forced || !keep) {
             p.sendSystemMessage(Component.literal("§eYeni kanına uygun soyadını seç."));
-            open(p, false);
+            prompt(p);
         }
         return 1;
+    }
+
+    /** Eksik olan kimlik adımının ekranını açar. */
+    private static void prompt(ServerPlayer p) {
+        IdentityData.Identity i = IdentityData.get(p.server).of(p.getUUID());
+        if (!i.registered()) open(p, false);
+        else if (i.surname().isEmpty()) Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Net.OpenSurname());
     }
 
     public static void open(ServerPlayer p, boolean readOnly) {

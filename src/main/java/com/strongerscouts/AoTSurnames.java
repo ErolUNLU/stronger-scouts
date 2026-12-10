@@ -65,33 +65,39 @@ public class AoTSurnames {
 
    public static String getClanDescription(String surname) {
       if (surname == null) {
-         return "Citizen Clan";
+         return "Vatandaş soyu";
       } else {
          String var1 = surname.toLowerCase();
 
          return switch (var1) {
-            case "ackerman" -> "Awakened Titan-combat lineage";
-            case "fritz", "reiss" -> "Ancient Royal bloodline of Eldia";
-            case "tybur" -> "Warhammer Titan Noble Dynasty";
-            case "yeager" -> "Attack & Founder Titan lineage";
-            case "arlert" -> "Colossal Titan strategic lineage";
-            case "braun" -> "Armored Titan warrior lineage";
-            case "leonhart" -> "Female Titan combat lineage";
-            case "galliard", "grice" -> "Jaw Titan agile lineage";
-            case "finger" -> "Cart Titan stamina lineage";
-            case "smith" -> "Survey Corps command lineage";
-            case "zoe" -> "Military research & tech lineage";
-            case "azumabito" -> "Hizuru Eastern Clan nobility";
-            case "pixis" -> "Wall Garrison defense leadership";
-            case "dok" -> "Military Police interior leadership";
-            case "zacharias" -> "Elite scout tracking lineage";
-            case "blouse" -> "Dauper forest hunter lineage";
-            case "kirstein" -> "Trost district leadership lineage";
-            case "springer" -> "Ragako district scout lineage";
-            case "forster" -> "Yeagerist loyalist lineage";
-            default -> "Paradis Island Citizen family";
+            case "ackerman" -> "Titan avcısı savaşçı soyu";
+            case "fritz", "reiss" -> "Eldia'nın kadim kraliyet soyu";
+            case "tybur" -> "Savaş Çekici Titanı soylu hanedanı";
+            case "yeager" -> "Saldırı ve Kurucu Titan soyu";
+            case "arlert" -> "Devasa Titan stratejist soyu";
+            case "braun" -> "Zırhlı Titan savaşçı soyu";
+            case "leonhart" -> "Dişi Titan dövüşçü soyu";
+            case "galliard", "grice" -> "Çene Titanı çevik soyu";
+            case "finger" -> "Araba Titanı dayanıklı soyu";
+            case "smith" -> "Keşif Birliği komutan soyu";
+            case "zoe" -> "Askeri araştırma soyu";
+            case "azumabito" -> "Hizuru doğu klanı soyluları";
+            case "pixis" -> "Garnizon savunma önderleri";
+            case "dok" -> "Askeri İnzibat önderleri";
+            case "zacharias" -> "Seçkin iz sürücü soyu";
+            case "blouse" -> "Dauper orman avcısı soyu";
+            case "kirstein" -> "Trost bölgesi önder soyu";
+            case "springer" -> "Ragako köyü gözcü soyu";
+            case "forster" -> "Yeagerci sadık soy";
+            default -> "Paradis Adası vatandaş ailesi";
          };
       }
+   }
+
+   public static List<String> forcedChoices(Bloodline blood) {
+      if (blood == Bloodline.ROYAL) return List.of("Reiss", "Tybur", "Azumabito");
+      if (blood == Bloodline.ACKERMAN) return List.of("Ackerman");
+      return List.of();
    }
 
    public static boolean isFounder(String account) {
@@ -108,11 +114,11 @@ public class AoTSurnames {
    }
 
    public static String lockReason(String s, Bloodline blood) {
-      if (s.equals("Fritz")) return "§6\ud83d\udd12 Founder Only";
-      if (s.equals("Ackerman")) return "§c\ud83d\udd12 Only Ackermans can choose this";
-      if (blood == Bloodline.ACKERMAN) return "§c\ud83d\udd12 Ackermans are bound to the Ackerman lineage";
-      if (blood == Bloodline.ROYAL) return "§c\ud83d\udd12 Royals must choose Reiss, Tybur, or Azumabito";
-      return "§c\ud83d\udd12 Only Royals can choose this";
+      if (s.equals("Fritz")) return "§6\ud83d\udd12 Sadece Kurucu";
+      if (s.equals("Ackerman")) return "§c\ud83d\udd12 Sadece Ackerman kanı seçebilir";
+      if (blood == Bloodline.ACKERMAN) return "§c\ud83d\udd12 Ackermanlar Ackerman soyuna bağlıdır";
+      if (blood == Bloodline.ROYAL) return "§c\ud83d\udd12 Kraliyet: Reiss, Tybur veya Azumabito";
+      return "§c\ud83d\udd12 Sadece Kraliyet seçebilir";
    }
 
    public static float cmToScale(int cm) {
