@@ -1,6 +1,10 @@
 package com.strongerscouts;
 
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -24,7 +28,19 @@ public class StrongerScouts {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, MODID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
-    public static final RegistryObject<Item> FLARE_GUN = item("flare_gun", 1);
+    public static final RegistryObject<Item> FLARE_GUN = ITEMS.register("flare_gun",
+            () -> new FlareGunItem(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<SoundEvent> FLARE_SHOOT = sound("item.flare_gun.shoot");
+
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
+    public static final RegistryObject<EntityType<FlareEntity>> FLARE = ENTITIES.register("flare_projectile",
+            () -> EntityType.Builder.<FlareEntity>of(FlareEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).clientTrackingRange(10).updateInterval(1).build("flare_projectile"));
+
+    public static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, MODID);
+    public static final RegistryObject<SimpleParticleType> SIGNAL_SMOKE = PARTICLES.register("signal_smoke",
+            () -> new SimpleParticleType(true));
     static {
         item("skill_token", 16);
         item("identity_reset_scroll", 1);
@@ -38,9 +54,9 @@ public class StrongerScouts {
                 () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
         for (String name : new String[]{"commander.sasageyo", "commander.susume", "commander.erwin_speech",
-                "commander.erwin_speech_ost", "commander.kenny_scream", "item.flare_gun.shoot",
+                "commander.erwin_speech_ost", "commander.kenny_scream",
                 "horse.whistle.1", "horse.whistle.2", "horse.whistle.3"}) {
-            SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(MODID, name)));
+            sound(name);
         }
 
         TABS.register(MODID, () -> CreativeModeTab.builder()
@@ -55,6 +71,12 @@ public class StrongerScouts {
         ITEMS.register(bus);
         SOUNDS.register(bus);
         TABS.register(bus);
+        ENTITIES.register(bus);
+        PARTICLES.register(bus);
+    }
+
+    private static RegistryObject<SoundEvent> sound(String name) {
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(MODID, name)));
     }
 
     private static RegistryObject<Item> item(String name, int stack) {
