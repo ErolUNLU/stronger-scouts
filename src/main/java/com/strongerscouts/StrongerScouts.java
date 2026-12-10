@@ -42,7 +42,7 @@ public class StrongerScouts {
     public static final RegistryObject<SimpleParticleType> SIGNAL_SMOKE = PARTICLES.register("signal_smoke",
             () -> new SimpleParticleType(true));
     static {
-        item("identity_reset_scroll", 1);
+        ITEMS.register("identity_reset_scroll", () -> new ResetScrollItem(new Item.Properties().stacksTo(1)));
         ledger("survey_corps_archives", Job.Regiment.SCOUT);
         ledger("garrison_ledger", Job.Regiment.GARRISON);
         ledger("military_police_ledger", Job.Regiment.MILITARY_POLICE);
@@ -67,6 +67,7 @@ public class StrongerScouts {
 
     public StrongerScouts() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        Net.register();
         ITEMS.register(bus);
         SOUNDS.register(bus);
         TABS.register(bus);

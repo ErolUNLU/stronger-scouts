@@ -1,0 +1,111 @@
+package com.strongerscouts;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+public class Net {
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(StrongerScouts.MODID, "main"), () -> "1", "1"::equals, "1"::equals);
+
+    /** İstemcideki kimlik kopyası. */
+    public static final Map<UUID, IdentityData.Identity> CLIENT = new HashMap<>();
+
+    public record Sync(Map<UUID, IdentityData.Identity> map) {}
+
+    public record Open(boolean readOnly) {}
+
+    public record Submit(String first, String surname, int height) {}
+
+    public static void register() {
+        CHANNEL.registerMessage(0, Sync.class,
+                (m, buf) -> buf.writeMap(m.map(), (b, id) -> b.writeUUID(id), (b, i) -> {
+                    b.writeUtf(i.first());
+                    b.writeUtf(i.surname());
+                    b.writeInt(i.height());
+                    b.writeEnum(i.blood());
+                }),
+                buf -> new Sync(buf.readMap(b -> b.readUUID(), b -> new IdentityData.Identity(
+                        b.readUtf(), b.readUtf(), b.readInt(), b.readEnum(Bloodline.class)))),
+                (m, ctx) -> {
+                    ctx.get().enqueueWork(() -> {
+                        CLIENT.clear();
+                        CLIENT.putAll(m.map());
+                        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientIdentity.refresh());
+                    });
+                    ctx.get().setPacketHandled(true);
+                });
+        CHANNEL.registerMessage(1, Open.class,
+                (m, buf) -> buf.writeBoolean(m.readOnly()),
+                buf -> new Open(buf.readBoolean()),
+                (m, ctx) -> {
+                    ctx.get().enqueueWork(() ->
+                            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientIdentity.open(m.readOnly())));
+                    ctx.get().setPacketHandled(true);
+                });
+        CHANNEL.registerMessage(2, Submit.class,
+                (m, buf) -> {
+                    buf.writeUtf(m.first());
+                    buf.writeUtf(m.surname());
+                    buf.writeInt(m.height());
+                },
+                buf -> new Submit(buf.readUtf(32), buf.readUtf(32), buf.readInt()),
+                (m, ctx) -> {
+                    ctx.get().enqueueWork(() -> submit(ctx.get().getSender(), m));
+                    ctx.get().setPacketHandled(true);
+                });
+    }
+
+    public static IdentityData.Identity own(UUID id) {
+        return CLIENT.getOrDefault(id, IdentityData.Identity.NONE);
+    }
+
+    public static Bloodline ownBlood(UUID id) {
+        return own(id).blood();
+    }
+
+    public static boolean isTaken(String first, UUID self) {
+        return CLIENT.entrySet().stream()
+                .anyMatch(e -> !e.getKey().equals(self) && e.getValue().first().equalsIgnoreCase(first));
+    }
+
+    private static void submit(ServerPlayer player, Submit m) {
+        if (player == null) return;
+        IdentityData data = IdentityData.get(player.server);
+        IdentityData.Identity old = data.of(player.getUUID());
+        String first = m.first().trim();
+        boolean taken = data.map.entrySet().stream()
+                .anyMatch(e -> !e.getKey().equals(player.getUUID()) && e.getValue().first().equalsIgnoreCase(first));
+        if (old.registered() || !first.matches("\\p{L}{2,16}") || taken
+                || !AoTSurnames.canSelect(m.surname(), player.getGameProfile().getName(), old.blood())) {
+            player.sendSystemMessage(Component.literal("§c✖ Kayıt yapılamadı: isim 2-16 harf olmalı ve alınmamış olmalı."));
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Open(old.registered()));
+            return;
+        }
+        String name = first.substring(0, 1).toUpperCase() + first.substring(1);
+        int height = Math.max(160, Math.min(200, m.height()));
+        data.put(player.getUUID(), new IdentityData.Identity(name, m.surname(), height, old.blood()));
+        syncAll(player.server);
+        player.server.getPlayerList().broadcastSystemMessage(Component.literal(
+                "§2⚔ §e" + name + " " + m.surname() + " §7Paradis kayıtlarına eklendi."), false);
+    }
+
+    public static void syncAll(MinecraftServer server) {
+        CHANNEL.send(PacketDistributor.ALL.noArg(), new Sync(new HashMap<>(IdentityData.get(server).map)));
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            p.refreshDimensions();
+            p.refreshDisplayName();
+            p.refreshTabListName();
+        }
+    }
+}
