@@ -1,0 +1,17 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="stronger_scouts"
+version="1.0.0"
+displayName="Stronger Scouts"
+authors="BAKAR"
+description="Attack on Titan inspired mod. Unofficial Forge port (work in progress)."
+
+[[dependencies.stronger_scouts]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
