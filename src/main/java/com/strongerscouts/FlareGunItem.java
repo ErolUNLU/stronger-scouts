@@ -33,7 +33,7 @@ public class FlareGunItem extends Item {
             if (!level.isClientSide()) {
                 FlareColor next = FlareColor.byId(getColor(stack).ordinal() + 1);
                 stack.getOrCreateTag().putInt("FlareColor", next.ordinal());
-                player.displayClientMessage(Component.literal("Fişek: " + next.label), true);
+                player.displayClientMessage(Component.literal("Fişek: " + next.label + " §7- §f" + next.meaning), true);
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
         }
@@ -60,7 +60,7 @@ public class FlareGunItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
-        tip.add(Component.literal("§7Yüklü fişek: " + getColor(stack).label));
+        tip.add(Component.literal("§7Yüklü fişek: " + getColor(stack).label + " §8(" + getColor(stack).meaning + ")"));
         tip.add(Component.translatable("item.stronger_scouts.flare_gun.desc"));
         tip.add(Component.literal("§8Eğil + sağ tık: renk değiştir"));
     }
