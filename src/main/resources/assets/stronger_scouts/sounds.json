@@ -75,5 +75,12 @@
       }
     ],
     "subtitle": "subtitles.stronger_scouts.kenny_scream"
+  },
+  "commander.royal_scream": {
+    "sounds": [
+      {
+        "name": "stronger_scouts:royalshout"
+      }
+    ]
   }
 }

@@ -34,7 +34,9 @@ public class Net {
     /** -1: çarkı iste, diğerleri: çarktan seçilen emir. */
     public record Action(int id) {}
 
-    public record Wheel(int mask) {}
+    public record Wheel(int mask, int[] cooldowns, boolean awake) {}
+
+    public record Power(int percent, boolean active) {}
 
     public static void register() {
         CHANNEL.registerMessage(3, OpenSurname.class, (m, buf) -> {}, buf -> new OpenSurname(), (m, ctx) -> {
@@ -49,8 +51,19 @@ public class Net {
             ctx.get().enqueueWork(() -> Orders.handle(ctx.get().getSender(), m.id()));
             ctx.get().setPacketHandled(true);
         });
-        CHANNEL.registerMessage(6, Wheel.class, (m, buf) -> buf.writeInt(m.mask()), buf -> new Wheel(buf.readInt()), (m, ctx) -> {
-            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientIdentity.openWheel(m.mask())));
+        CHANNEL.registerMessage(7, Power.class, (m, buf) -> {
+            buf.writeInt(m.percent());
+            buf.writeBoolean(m.active());
+        }, buf -> new Power(buf.readInt(), buf.readBoolean()), (m, ctx) -> {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientIdentity.power(m)));
+            ctx.get().setPacketHandled(true);
+        });
+        CHANNEL.registerMessage(6, Wheel.class, (m, buf) -> {
+            buf.writeInt(m.mask());
+            buf.writeVarIntArray(m.cooldowns());
+            buf.writeBoolean(m.awake());
+        }, buf -> new Wheel(buf.readInt(), buf.readVarIntArray(), buf.readBoolean()), (m, ctx) -> {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientIdentity.openWheel(m)));
             ctx.get().setPacketHandled(true);
         });
         CHANNEL.registerMessage(0, Sync.class,

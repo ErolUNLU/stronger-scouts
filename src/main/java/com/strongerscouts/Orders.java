@@ -3,7 +3,6 @@ package com.strongerscouts;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -23,9 +22,23 @@ import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = StrongerScouts.MODID)
 public class Orders {
-    public static final String[] NAMES = {"Sasageyo!", "Hücum!", "Erwin'in Konuşması", "Kraliyet Çığlığı", "Fişek Rengi"};
+    public static final String[] NAMES = {"Sasageyo!", "Hücum!", "Erwin'in Konuşması", "Kraliyet Çığlığı",
+            "Fişek Rengi", "Savaş İçgüdüsü", "Adrenalin Patlaması"};
+    private static final int[] COOLDOWN_SECONDS = {8, 8, 60, 8, 0, 0, 600};
+    private static final int MAX_POWER = 600; // 30 saniyelik güç
 
-    private static final Map<UUID, Long> COOLDOWN = new HashMap<>();
+    private static final Map<String, Long> COOLDOWN = new HashMap<>();
+    private static final Map<UUID, Instinct> INSTINCTS = new HashMap<>();
+
+    private static class Instinct {
+        int power = MAX_POWER;
+        boolean active;
+    }
+
+    private static int secondsLeft(ServerPlayer p, int id) {
+        long left = COOLDOWN.getOrDefault(p.getUUID() + ":" + id, 0L) - System.currentTimeMillis();
+        return (int) Math.max(0, (left + 999) / 1000);
+    }
     private static final List<Speech> SPEECHES = new ArrayList<>();
 
     private static class Speech {
@@ -40,7 +53,9 @@ public class Orders {
     private static int allowed(ServerPlayer p) {
         int mask = 0;
         if (JobData.get(p.server).getJob(p.getUUID()) == Job.SCOUT_COMMANDER) mask |= 0b00111;
-        if (IdentityData.get(p.server).of(p.getUUID()).blood() == Bloodline.ROYAL) mask |= 0b01000;
+        Bloodline blood = IdentityData.get(p.server).of(p.getUUID()).blood();
+        if (blood == Bloodline.ROYAL) mask |= 0b01000;
+        if (blood == Bloodline.ACKERMAN) mask |= 0b1100000;
         if (p.getMainHandItem().getItem() instanceof FlareGunItem) mask |= 0b10000;
         return mask;
     }
@@ -52,7 +67,11 @@ public class Orders {
             if (mask == 0) {
                 p.displayClientMessage(Component.literal("§cKullanabileceğin bir emir yok."), true);
             } else {
-                Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Net.Wheel(mask));
+                int[] cd = new int[NAMES.length];
+                for (int i = 0; i < cd.length; i++) cd[i] = secondsLeft(p, i);
+                Instinct instinct = INSTINCTS.get(p.getUUID());
+                Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
+                        new Net.Wheel(mask, cd, instinct != null && instinct.active));
             }
             return;
         }
@@ -66,12 +85,15 @@ public class Orders {
             return;
         }
 
-        long now = System.currentTimeMillis();
-        if (now < COOLDOWN.getOrDefault(p.getUUID(), 0L)) {
-            p.displayClientMessage(Component.literal("§cBiraz beklemelisin."), true);
+        if (id == 5) {
+            toggle(p);
             return;
         }
-        COOLDOWN.put(p.getUUID(), now + (id == 2 ? 60_000L : 8_000L));
+        if (secondsLeft(p, id) > 0) {
+            p.displayClientMessage(Component.literal("§c" + NAMES[id] + ": " + secondsLeft(p, id) + " sn bekle."), true);
+            return;
+        }
+        COOLDOWN.put(p.getUUID() + ":" + id, System.currentTimeMillis() + COOLDOWN_SECONDS[id] * 1000L);
 
         if (id == 0) {
             play(p, sound("commander.sasageyo"));
@@ -80,9 +102,60 @@ public class Orders {
         } else if (id == 2) {
             play(p, sound("commander.erwin_speech"));
             SPEECHES.add(new Speech(p));
-        } else {
-            play(p, SoundEvents.GHAST_SCREAM);
+        } else if (id == 3) {
+            play(p, sound("commander.royal_scream"));
+        } else if (id == 6) {
+            Instinct instinct = INSTINCTS.computeIfAbsent(p.getUUID(), u -> new Instinct());
+            instinct.power = MAX_POWER;
+            play(p, sound("commander.kenny_scream"));
+            send(p, instinct);
         }
+    }
+
+    private static void toggle(ServerPlayer p) {
+        Instinct instinct = INSTINCTS.computeIfAbsent(p.getUUID(), u -> new Instinct());
+        if (instinct.active) {
+            stop(p, instinct);
+        } else if (instinct.power < MAX_POWER / 6) {
+            p.displayClientMessage(Component.literal("§cGücün henüz dolmadı."), true);
+        } else {
+            instinct.active = true;
+            p.displayClientMessage(Component.literal("§c⚡ §lAckerman içgüdüsü uyandı!"), true);
+            send(p, instinct);
+        }
+    }
+
+    private static void stop(ServerPlayer p, Instinct instinct) {
+        instinct.active = false;
+        p.addEffect(new MobEffectInstance(MobEffects.HUNGER, 100, 0));
+        p.displayClientMessage(Component.literal("§7⚡ Ackerman gücü kapandı."), true);
+        send(p, instinct);
+    }
+
+    private static void send(ServerPlayer p, Instinct instinct) {
+        Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
+                new Net.Power(instinct.power * 100 / MAX_POWER, instinct.active));
+    }
+
+    @SubscribeEvent
+    public static void instinct(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
+        Instinct instinct = INSTINCTS.get(p.getUUID());
+        if (instinct == null) return;
+        if (instinct.active) {
+            instinct.power--;
+            boolean ackerman = IdentityData.get(p.server).of(p.getUUID()).blood() == Bloodline.ACKERMAN;
+            if (instinct.power <= 0 || !p.isAlive() || !ackerman) {
+                instinct.power = Math.max(0, instinct.power);
+                stop(p, instinct);
+                return;
+            }
+            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 15, 1, true, false, true));
+            p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 15, 1, true, false, true));
+        } else if (instinct.power < MAX_POWER && p.tickCount % 4 == 0) {
+            instinct.power++; // yaklaşık 2 dakikada dolar
+        }
+        if (p.tickCount % 5 == 0) send(p, instinct);
     }
 
     private static SoundEvent sound(String name) {

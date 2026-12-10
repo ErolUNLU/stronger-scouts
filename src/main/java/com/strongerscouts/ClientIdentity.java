@@ -4,6 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -18,8 +20,29 @@ public class ClientIdentity {
         Minecraft.getInstance().setScreen(new SurnameScreen());
     }
 
-    public static void openWheel(int mask) {
-        Minecraft.getInstance().setScreen(new WheelScreen(mask));
+    public static void openWheel(Net.Wheel wheel) {
+        if (Minecraft.getInstance().screen == null) Minecraft.getInstance().setScreen(new WheelScreen(wheel));
+    }
+
+    private static Net.Power power = new Net.Power(100, false);
+
+    public static void power(Net.Power p) {
+        power = p;
+    }
+
+    @SubscribeEvent
+    public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        power = new Net.Power(100, false);
+    }
+
+    // Ackerman güç barı
+    @SubscribeEvent
+    public static void hud(RenderGuiEvent.Post event) {
+        if (!power.active() && power.percent() >= 100) return;
+        int x = event.getWindow().getGuiScaledWidth() / 2 - 50;
+        int y = event.getWindow().getGuiScaledHeight() - 62;
+        event.getGuiGraphics().fill(x - 1, y - 1, x + 101, y + 5, 0xC0000000);
+        event.getGuiGraphics().fill(x, y, x + power.percent(), y + 4, power.active() ? 0xFFE74C3C : 0xFF8E3B34);
     }
 
     @SubscribeEvent
