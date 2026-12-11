@@ -104,11 +104,23 @@ public class Orders {
             SPEECHES.add(new Speech(p));
         } else if (id == 3) {
             play(p, sound("commander.royal_scream"));
+            shakeAround(p);
         } else if (id == 6) {
             Instinct instinct = INSTINCTS.computeIfAbsent(p.getUUID(), u -> new Instinct());
             instinct.power = MAX_POWER;
             play(p, sound("commander.kenny_scream"));
             send(p, instinct);
+        }
+    }
+
+    /** Çığlığı duyan herkesin ekranı sallanır, uzaklaştıkça zayıflar. */
+    private static void shakeAround(ServerPlayer p) {
+        double full = 36.0, max = 120.0;
+        for (ServerPlayer other : p.serverLevel().players()) {
+            double dist = Math.sqrt(other.distanceToSqr(p));
+            if (dist > max) continue;
+            float intensity = dist <= full ? 1.0F : (float) (1.0 - (dist - full) / (max - full));
+            Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> other), new Net.Shake(120, intensity));
         }
     }
 

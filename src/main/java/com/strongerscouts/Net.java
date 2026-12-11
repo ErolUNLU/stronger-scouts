@@ -38,6 +38,8 @@ public class Net {
 
     public record Power(int percent, boolean active) {}
 
+    public record Shake(int ticks, float intensity) {}
+
     public static void register() {
         CHANNEL.registerMessage(3, OpenSurname.class, (m, buf) -> {}, buf -> new OpenSurname(), (m, ctx) -> {
             ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientIdentity.openSurname()));
@@ -49,6 +51,13 @@ public class Net {
         });
         CHANNEL.registerMessage(5, Action.class, (m, buf) -> buf.writeInt(m.id()), buf -> new Action(buf.readInt()), (m, ctx) -> {
             ctx.get().enqueueWork(() -> Orders.handle(ctx.get().getSender(), m.id()));
+            ctx.get().setPacketHandled(true);
+        });
+        CHANNEL.registerMessage(8, Shake.class, (m, buf) -> {
+            buf.writeInt(m.ticks());
+            buf.writeFloat(m.intensity());
+        }, buf -> new Shake(buf.readInt(), buf.readFloat()), (m, ctx) -> {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ShakeClient.start(m.ticks(), m.intensity())));
             ctx.get().setPacketHandled(true);
         });
         CHANNEL.registerMessage(7, Power.class, (m, buf) -> {
