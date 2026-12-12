@@ -1,16 +1,19 @@
 package com.strongerscouts;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.ServerChatEvent;
 import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -45,8 +48,8 @@ public class IdentityEvents {
         if (event.getEntity() instanceof Player p) {
             float s = AoTSurnames.cmToScale(of(p).height());
             var size = event.getNewSize().scale(s);
-            if (of(p).height() > TallPlayers.LIMIT_CM && event.getPose() == net.minecraft.world.entity.Pose.STANDING) {
-                size = net.minecraft.world.entity.EntityDimensions.scalable(size.width, 2.05F);
+            if (of(p).height() > TallPlayers.LIMIT_CM && event.getPose() == Pose.STANDING) {
+                size = EntityDimensions.scalable(size.width, 2.05F);
             }
             event.setNewSize(size);
             event.setNewEyeHeight(event.getNewEyeHeight() * s);
@@ -56,22 +59,37 @@ public class IdentityEvents {
     @SubscribeEvent
     public static void name(PlayerEvent.NameFormat event) {
         IdentityData.Identity i = of(event.getEntity());
-        if (i.registered()) event.setDisplayname(Component.literal((i.first() + " " + i.surname()).trim()));
+        if (i.registered()) event.setDisplayname(NameStyle.of(i));
     }
 
     @SubscribeEvent
     public static void tabName(PlayerEvent.TabListNameFormat event) {
         IdentityData.Identity i = of(event.getEntity());
-        if (i.registered()) event.setDisplayName(Component.literal((i.first() + " " + i.surname()).trim()));
+        if (i.registered()) event.setDisplayName(NameStyle.of(i));
+    }
+
+    /** Sohbette hesap adı yerine renkli RP ismi gösterilir. */
+    @SubscribeEvent
+    public static void chat(ServerChatEvent event) {
+        ServerPlayer p = event.getPlayer();
+        IdentityData.Identity i = IdentityData.get(p.server).of(p.getUUID());
+        if (!i.registered()) return;
+        event.setCanceled(true);
+        p.server.getPlayerList().broadcastSystemMessage(
+                Component.translatable("chat.type.text", NameStyle.of(i), event.getMessage()), false);
     }
 
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent event) {
-        var target = Commands.argument("oyuncu", EntityArgument.player());
+        var edit = Commands.literal("düzenle");
         for (Bloodline blood : Bloodline.values()) {
             String word = blood == Bloodline.ROYAL ? "Kraliyet" : blood == Bloodline.ACKERMAN ? "Ackerman" : "Eldian";
-            target.then(Commands.literal(word).executes(ctx -> setBlood(ctx, blood)));
+            edit.then(Commands.literal(word).executes(ctx -> setBlood(ctx, blood)));
         }
+        var target = Commands.argument("oyuncu", StringArgumentType.string())
+                .suggests(PlayerArg::suggest)
+                .then(edit)
+                .then(Commands.literal("cd").executes(IdentityEvents::resetCooldowns));
         event.getDispatcher().register(Commands.literal("kan").requires(s -> s.hasPermission(2)).then(target));
         event.getDispatcher().register(Commands.literal("kimlik").executes(ctx -> {
             ServerPlayer p = ctx.getSource().getPlayerOrException();
@@ -82,8 +100,17 @@ public class IdentityEvents {
         }));
     }
 
+    private static int resetCooldowns(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer p = PlayerArg.resolve(ctx, "oyuncu");
+        Orders.resetCooldowns(p);
+        p.sendSystemMessage(Component.literal("§a✔ Yetenek bekleme sürelerin sıfırlandı."));
+        ctx.getSource().sendSuccess(() -> p.getDisplayName().copy()
+                .append(Component.literal(" §7için tüm bekleme süreleri sıfırlandı.")), true);
+        return 1;
+    }
+
     private static int setBlood(CommandContext<CommandSourceStack> ctx, Bloodline blood) throws CommandSyntaxException {
-        ServerPlayer p = EntityArgument.getPlayer(ctx, "oyuncu");
+        ServerPlayer p = PlayerArg.resolve(ctx, "oyuncu");
         IdentityData data = IdentityData.get(p.server);
         IdentityData.Identity old = data.of(p.getUUID());
         // Kraliyet/Ackerman olan kayıtlı oyuncu ismini korur, soyadını zorunlu seçer
@@ -94,7 +121,7 @@ public class IdentityEvents {
         Net.syncAll(p.server);
         p.sendSystemMessage(Component.literal("§6✦ §l§aKanın başarıyla değişti!§r §7Yeni soyun: §l" + blood.label + " §6✦"));
         p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, 1.0F);
-        ctx.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " -> " + blood.label), true);
+        ctx.getSource().sendSuccess(() -> p.getDisplayName().copy().append(Component.literal(" -> " + blood.label)), true);
         if (forced || !keep) {
             p.sendSystemMessage(Component.literal("§eYeni kanına uygun soyadını seç."));
             prompt(p);

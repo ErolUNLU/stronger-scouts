@@ -6,7 +6,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -27,7 +26,8 @@ public class JobCommands {
                     return 1;
                 }))
                 .then(Commands.literal("hire").requires(s -> s.hasPermission(2))
-                        .then(Commands.argument("target", EntityArgument.player())
+                        .then(Commands.argument("oyuncu", StringArgumentType.string())
+                                .suggests(PlayerArg::suggest)
                                 .then(Commands.argument("job", StringArgumentType.word())
                                         .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
                                                 Arrays.stream(Job.values()).map(Job::id), b))
@@ -40,16 +40,16 @@ public class JobCommands {
                                             return set(ctx, job);
                                         }))))
                 .then(Commands.literal("fire").requires(s -> s.hasPermission(2))
-                        .then(Commands.argument("target", EntityArgument.player())
+                        .then(Commands.argument("oyuncu", StringArgumentType.string())
+                                .suggests(PlayerArg::suggest)
                                 .executes(ctx -> set(ctx, Job.CITIZEN)))));
     }
 
     private static int set(CommandContext<CommandSourceStack> ctx, Job job) throws CommandSyntaxException {
-        ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
+        ServerPlayer target = PlayerArg.resolve(ctx, "oyuncu");
         JobData.get(target.server).setJob(target, job);
         target.sendSystemMessage(Component.literal("§a✔ Yeni mesleğin: §r" + job.label));
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                target.getGameProfile().getName() + " -> " + job.label), true);
+        ctx.getSource().sendSuccess(() -> target.getDisplayName().copy().append(Component.literal(" -> " + job.label)), true);
         return 1;
     }
 }

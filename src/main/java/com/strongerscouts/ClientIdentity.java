@@ -24,7 +24,7 @@ public class ClientIdentity {
         if (Minecraft.getInstance().screen == null) Minecraft.getInstance().setScreen(new WheelScreen(wheel));
     }
 
-    private static Net.Power power = new Net.Power(100, false);
+    private static Net.Power power = new Net.Power(-1, false);
 
     public static void power(Net.Power p) {
         power = p;
@@ -32,13 +32,13 @@ public class ClientIdentity {
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-        power = new Net.Power(100, false);
+        power = new Net.Power(-1, false);
     }
 
     // Ackerman güç barı
     @SubscribeEvent
     public static void hud(RenderGuiEvent.Post event) {
-        if (!power.active() && power.percent() >= 100) return;
+        if (power.percent() < 0) return;
         int x = event.getWindow().getGuiScaledWidth() / 2 - 50;
         int y = event.getWindow().getGuiScaledHeight() - 62;
         event.getGuiGraphics().fill(x - 1, y - 1, x + 101, y + 5, 0xC0000000);

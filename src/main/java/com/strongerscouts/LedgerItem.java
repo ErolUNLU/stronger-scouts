@@ -29,9 +29,14 @@ public class LedgerItem extends Item {
         if (user instanceof ServerPlayer player) {
             player.sendSystemMessage(Component.literal("§6§l=== " + regiment.label + " Kayıtları ==="));
             int count = 0;
-            for (JobData.Entry e : JobData.get(player.server).all()) {
+            IdentityData ids = IdentityData.get(player.server);
+            for (var entry : JobData.get(player.server).map().entrySet()) {
+                JobData.Entry e = entry.getValue();
                 if (e.job().regiment == regiment) {
-                    player.sendSystemMessage(Component.literal("§7• §f" + e.name() + " §8- §r" + e.job().label));
+                    IdentityData.Identity id = ids.of(entry.getKey());
+                    Component who = id.registered() ? NameStyle.of(id) : Component.literal(e.name());
+                    player.sendSystemMessage(Component.literal("§7• ").append(who)
+                            .append(Component.literal(" §8- §r" + e.job().label)));
                     count++;
                 }
             }

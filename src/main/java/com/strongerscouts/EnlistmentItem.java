@@ -54,8 +54,8 @@ public class EnlistmentItem extends Item {
         PENDING.remove(player.getUUID());
         data.setJob(player, job);
         if (!player.getAbilities().instabuild) stack.shrink(1);
-        player.server.getPlayerList().broadcastSystemMessage(Component.literal(
-                "§6⚔ §f" + player.getGameProfile().getName() + " §7artık bir §r" + job.label + "§7!"), false);
+        player.server.getPlayerList().broadcastSystemMessage(Component.literal("§6⚔ ").append(player.getDisplayName())
+                .append(Component.literal(" §7artık bir §r" + job.label + "§7!")), false);
         level.playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8F, 1.0F);
         return InteractionResultHolder.success(stack);
     }

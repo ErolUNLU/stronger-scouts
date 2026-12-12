@@ -3,6 +3,8 @@ package com.strongerscouts;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -105,12 +107,29 @@ public class Orders {
         } else if (id == 3) {
             play(p, sound("commander.royal_scream"));
             shakeAround(p);
+            weakenAround(p);
         } else if (id == 6) {
             Instinct instinct = INSTINCTS.computeIfAbsent(p.getUUID(), u -> new Instinct());
             instinct.power = MAX_POWER;
             play(p, sound("commander.kenny_scream"));
             send(p, instinct);
         }
+    }
+
+    /** Çığlığın menzilindeki herkes (atan hariç) 3 saniye zayıflar. */
+    private static void weakenAround(ServerPlayer p) {
+        double range = 96.0;
+        for (LivingEntity e : p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range))) {
+            if (e == p || e.distanceToSqr(p) > range * range) continue;
+            if (e instanceof ServerPlayer sp && sp.isSpectator()) continue;
+            e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
+            e.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 60, 0));
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
+        }
+    }
+
+    public static void resetCooldowns(ServerPlayer p) {
+        COOLDOWN.keySet().removeIf(key -> key.startsWith(p.getUUID() + ":"));
     }
 
     /** Çığlığı duyan herkesin ekranı sallanır, uzaklaştıkça zayıflar. */
@@ -132,6 +151,7 @@ public class Orders {
             p.displayClientMessage(Component.literal("§cGücün henüz dolmadı."), true);
         } else {
             instinct.active = true;
+            p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.6F, 0.8F);
             p.displayClientMessage(Component.literal("§c⚡ §lAckerman içgüdüsü uyandı!"), true);
             send(p, instinct);
         }
@@ -152,12 +172,18 @@ public class Orders {
     @SubscribeEvent
     public static void instinct(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
-        Instinct instinct = INSTINCTS.get(p.getUUID());
-        if (instinct == null) return;
+        boolean ackerman = IdentityData.get(p.server).of(p.getUUID()).blood() == Bloodline.ACKERMAN;
+        if (!ackerman) {
+            // Kan değişti: güç ve bar tamamen kalkar
+            if (INSTINCTS.remove(p.getUUID()) != null) {
+                Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Net.Power(-1, false));
+            }
+            return;
+        }
+        Instinct instinct = INSTINCTS.computeIfAbsent(p.getUUID(), u -> new Instinct());
         if (instinct.active) {
             instinct.power--;
-            boolean ackerman = IdentityData.get(p.server).of(p.getUUID()).blood() == Bloodline.ACKERMAN;
-            if (instinct.power <= 0 || !p.isAlive() || !ackerman) {
+            if (instinct.power <= 0 || !p.isAlive()) {
                 instinct.power = Math.max(0, instinct.power);
                 stop(p, instinct);
                 return;

@@ -50,7 +50,7 @@ public class JobData extends SavedData {
         setDirty();
     }
 
-    public Iterable<Entry> all() {
-        return entries.values();
+    public Map<UUID, Entry> map() {
+        return entries;
     }
 }
