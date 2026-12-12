@@ -25,8 +25,8 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = StrongerScouts.MODID)
 public class Orders {
     public static final String[] NAMES = {"Sasageyo!", "Hücum!", "Erwin'in Konuşması", "Kraliyet Çığlığı",
-            "Fişek Rengi", "Savaş İçgüdüsü", "Adrenalin Patlaması"};
-    private static final int[] COOLDOWN_SECONDS = {8, 8, 60, 8, 0, 0, 600};
+            "Fişek Rengi", "Savaş İçgüdüsü", "Adrenalin Patlaması", "Kapüşon"};
+    private static final int[] COOLDOWN_SECONDS = {8, 8, 60, 8, 0, 0, 600, 1};
     private static final int MAX_POWER = 600; // 30 saniyelik güç
 
     private static final Map<String, Long> COOLDOWN = new HashMap<>();
@@ -59,6 +59,7 @@ public class Orders {
         if (blood == Bloodline.ROYAL) mask |= 0b01000;
         if (blood == Bloodline.ACKERMAN) mask |= 0b1100000;
         if (p.getMainHandItem().getItem() instanceof FlareGunItem) mask |= 0b10000;
+        if (p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).getItem() instanceof CloakItem) mask |= 1 << 7;
         return mask;
     }
 
@@ -87,6 +88,10 @@ public class Orders {
             return;
         }
 
+        if (id == 7) {
+            Hood.toggle(p);
+            return;
+        }
         if (id == 5) {
             toggle(p);
             return;

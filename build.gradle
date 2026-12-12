@@ -2,6 +2,14 @@ plugins { id 'net.minecraftforge.gradle' version '[6.0.16,6.2)' }
 
 group = 'com.strongerscouts'
 version = '1.0.0'
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
+}
+
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 minecraft {
@@ -11,7 +19,10 @@ minecraft {
     }
 }
 
-dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.3.0' }
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
+    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.4.9')
+}
 
 tasks.named('jar') { finalizedBy 'reobfJar' }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

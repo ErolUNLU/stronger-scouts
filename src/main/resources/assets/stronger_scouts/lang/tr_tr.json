@@ -74,5 +74,7 @@
   "item.stronger_scouts.skill_token": "§6Yetenek Jetonu",
   "item.stronger_scouts.skill_token.desc": "§7Sağ tık yaparak bu kadim savaş jetonunu emip §e+1 Yetenek Puanı§7 kazanın.",
   "item.stronger_scouts.identity_reset_scroll": "§6Kimlik Sıfırlama Parşömeni",
-  "item.stronger_scouts.identity_reset_scroll.desc": "§7Sağ tıklayarak vatandaşlık kimliğini sıfırlayıp kayıt arşivini açın."
+  "item.stronger_scouts.identity_reset_scroll.desc": "§7Sağ tıklayarak vatandaşlık kimliğini sıfırlayıp kayıt arşivini açın.",
+  "item.stronger_scouts.green_cloak": "Yeşil Pelerin",
+  "item.stronger_scouts.gold_cloak": "Altın Pelerin"
 }

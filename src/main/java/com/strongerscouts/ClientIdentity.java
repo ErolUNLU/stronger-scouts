@@ -35,6 +35,7 @@ public class ClientIdentity {
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         power = new Net.Power(-1, false);
+        Net.HOODED.clear();
     }
 
     private static float shown = -1;

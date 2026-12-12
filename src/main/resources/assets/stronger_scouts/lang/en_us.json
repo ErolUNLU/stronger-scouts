@@ -74,5 +74,7 @@
   "item.stronger_scouts.skill_token": "§6Skill Token",
   "item.stronger_scouts.skill_token.desc": "§7Right-click to absorb this ancient battle token and gain §e+1 Skill Point§7.",
   "item.stronger_scouts.identity_reset_scroll": "§6Identity Reset Scroll",
-  "item.stronger_scouts.identity_reset_scroll.desc": "§7Right-click to reset your citizen identity and open the registration archive."
+  "item.stronger_scouts.identity_reset_scroll.desc": "§7Right-click to reset your citizen identity and open the registration archive.",
+  "item.stronger_scouts.green_cloak": "Green Cloak",
+  "item.stronger_scouts.gold_cloak": "Gold Cloak"
 }

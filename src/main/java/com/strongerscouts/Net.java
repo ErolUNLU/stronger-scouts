@@ -41,6 +41,11 @@ public class Net {
 
     public record Shake(int ticks, float intensity) {}
 
+    public record HoodSync(UUID id, boolean up) {}
+
+    /** Kapüşonu takılı olan oyuncular (istemci tarafı). */
+    public static final java.util.Set<UUID> HOODED = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
     public static void register() {
         CHANNEL.registerMessage(3, OpenSurname.class, (m, buf) -> {}, buf -> new OpenSurname(), (m, ctx) -> {
             ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientIdentity.openSurname()));
@@ -52,6 +57,16 @@ public class Net {
         });
         CHANNEL.registerMessage(5, Action.class, (m, buf) -> buf.writeInt(m.id()), buf -> new Action(buf.readInt()), (m, ctx) -> {
             ctx.get().enqueueWork(() -> Orders.handle(ctx.get().getSender(), m.id()));
+            ctx.get().setPacketHandled(true);
+        });
+        CHANNEL.registerMessage(9, HoodSync.class, (m, buf) -> {
+            buf.writeUUID(m.id());
+            buf.writeBoolean(m.up());
+        }, buf -> new HoodSync(buf.readUUID(), buf.readBoolean()), (m, ctx) -> {
+            ctx.get().enqueueWork(() -> {
+                if (m.up()) HOODED.add(m.id());
+                else HOODED.remove(m.id());
+            });
             ctx.get().setPacketHandled(true);
         });
         CHANNEL.registerMessage(8, Shake.class, (m, buf) -> {

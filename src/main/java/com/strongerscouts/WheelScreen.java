@@ -16,9 +16,9 @@ import java.util.List;
 /** B basılıyken açık kalan, imleçsiz halka çark. */
 public class WheelScreen extends Screen {
     private static final int INNER = 46, OUTER = 114, ICON = 80;
-    private static final String[] ICONS = {"§a💚", "§6⚔", "§e👑", "§6👑", "§c🔫", "§c⚡", "§4🔥"};
+    private static final String[] ICONS = {"§a💚", "§6⚔", "§e👑", "§6👑", "§c🔫", "§c⚡", "§4🔥", "§2🧥"};
     private static final String[][] LABELS = {{"Sasageyo!"}, {"Hücum!"}, {"Erwin'in", "Sözü"}, {"Kraliyet", "Çığlığı"},
-            {"Fişek", "Rengi"}, {"Savaş", "İçgüdüsü"}, {"Adrenalin"}};
+            {"Fişek", "Rengi"}, {"Savaş", "İçgüdüsü"}, {"Adrenalin"}, {"Kapüşon"}};
 
     private final Net.Wheel data;
     private final List<Integer> ids = new ArrayList<>();
