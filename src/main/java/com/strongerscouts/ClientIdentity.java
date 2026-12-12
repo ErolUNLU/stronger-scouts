@@ -1,6 +1,8 @@
 package com.strongerscouts;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderPlayerEvent;
@@ -35,14 +37,64 @@ public class ClientIdentity {
         power = new Net.Power(-1, false);
     }
 
+    private static float shown = -1;
+
+    private static int argb(int a, int r, int g, int b) {
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
     // Ackerman güç barı
     @SubscribeEvent
     public static void hud(RenderGuiEvent.Post event) {
-        if (power.percent() < 0) return;
-        int x = event.getWindow().getGuiScaledWidth() / 2 - 50;
-        int y = event.getWindow().getGuiScaledHeight() - 62;
-        event.getGuiGraphics().fill(x - 1, y - 1, x + 101, y + 5, 0xC0000000);
-        event.getGuiGraphics().fill(x, y, x + power.percent(), y + 4, power.active() ? 0xFFE74C3C : 0xFF8E3B34);
+        if (power.percent() < 0) {
+            shown = -1;
+            return;
+        }
+        if (shown < 0) shown = power.percent();
+        shown += (power.percent() - shown) * 0.2F;
+
+        GuiGraphics g = event.getGuiGraphics();
+        Font font = Minecraft.getInstance().font;
+        boolean active = power.active();
+        boolean low = power.percent() < 20 && !active;
+        double time = System.currentTimeMillis() / 1000.0;
+        float pulse = (float) (0.5 + 0.5 * Math.sin(time * (active ? 6.0 : 3.0)));
+
+        int w = 120, h = 6;
+        int x = event.getWindow().getGuiScaledWidth() / 2 - w / 2;
+        int y = event.getWindow().getGuiScaledHeight() - 68;
+
+        // Gölge, ince çerçeve ve koyu zemin
+        g.fill(x - 3, y - 3, x + w + 3, y + h + 3, 0x99000000);
+        int rim = active ? argb((int) (110 + 110 * pulse), 255, 80, 60) : 0x44FFFFFF;
+        g.renderOutline(x - 3, y - 3, w + 6, h + 6, rim);
+        g.fill(x, y, x + w, y + h, 0xFF14141A);
+
+        // Dolgu: üstten alta geçişli, üstte ince parlama
+        int fill = Math.round(w * Math.max(0, shown) / 100.0F);
+        if (fill > 0) {
+            int top = active ? 0xFFFF7A52 : 0xFFB8443A;
+            int bottom = active ? 0xFFC0261B : 0xFF7A2A25;
+            if (low && pulse > 0.5F) {
+                top = 0xFFF2B33D;
+                bottom = 0xFFA66A12;
+            }
+            g.fillGradient(x, y, x + fill, y + h, top, bottom);
+            g.fill(x, y, x + fill, y + 1, 0x66FFFFFF);
+        }
+
+        // Beş bölmeli ayraçlar
+        for (int i = 1; i < 5; i++) {
+            g.fill(x + i * w / 5, y, x + i * w / 5 + 1, y + h, 0x99000000);
+        }
+
+        // Küçük yazılar
+        g.pose().pushPose();
+        g.pose().scale(0.75F, 0.75F, 1.0F);
+        String pct = Math.round(Math.max(0, shown)) + "%";
+        g.drawString(font, (active ? "§c" : "§7") + "⚡ ACKERMAN GÜCÜ", (int) (x / 0.75F), (int) ((y - 10) / 0.75F), 0xFFFFFF, true);
+        g.drawString(font, "§f" + pct, (int) ((x + w) / 0.75F) - font.width(pct), (int) ((y - 10) / 0.75F), 0xFFFFFF, true);
+        g.pose().popPose();
     }
 
     @SubscribeEvent

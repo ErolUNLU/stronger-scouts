@@ -15,6 +15,6 @@ public class NameStyle {
     }
 
     public static Component of(IdentityData.Identity i) {
-        return Component.literal((i.first() + " " + i.surname()).trim()).withStyle(color(i.surname()));
+        return Component.literal((i.first() + " " + i.surname()).trim()).withStyle(color(i.surname()), ChatFormatting.BOLD);
     }
 }
